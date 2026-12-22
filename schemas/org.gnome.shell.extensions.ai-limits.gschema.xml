@@ -22,5 +22,14 @@
       <default>'fullest'</default>
       <summary>Window shown in the top bar</summary>
     </key>
+    <key name="language" type="s">
+      <choices>
+        <choice value="system"/>
+        <choice value="tr"/>
+        <choice value="en"/>
+      </choices>
+      <default>"system"</default>
+      <summary>Language of the panel and the settings window</summary>
+    </key>
   </schema>
 </schemalist>

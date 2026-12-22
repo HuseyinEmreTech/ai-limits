@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {ClaudeSource} from './lib/claude.js';
 import {OpenCodeSource} from './lib/opencode.js';
 import {
-    setLocale, t, barPercent, formatPercent, sourceBarText, severity,
+    setLocale, systemLocale, t, barPercent, formatPercent, sourceBarText, severity,
     windowName, formatReset, formatAgo, errorText, effectivePercent,
 } from './lib/format.js';
 
@@ -30,7 +30,6 @@ function makeLabelItem(text, styleClass, canFocus = false) {
 
 function makeWindowRow(key, win, now) {
     const row = new PopupMenu.PopupBaseMenuItem({
-        reactive: false,
         activate: false,
         hover: false,
         can_focus: true,
@@ -81,8 +80,8 @@ function makeWindowRow(key, win, now) {
 export default class AiLimitsExtension extends Extension {
     enable() {
         this._destroyed = false;
-        setLocale(GLib.getenv('LANG') || GLib.getenv('LC_ALL') || '');
         this._settings = this.getSettings();
+        this._applyLanguage();
         this._settingsId = this._settings.connect('changed', (_settings, key) => {
             if (this._destroyed)
                 return;
@@ -93,6 +92,8 @@ export default class AiLimitsExtension extends Extension {
                     this._opencode?.cancel();
             } else if (key === 'show-claude' && this._settings.get_boolean('show-claude')) {
                 this._claude?.scan();
+            } else if (key === 'language') {
+                this._applyLanguage();
             }
             this._render();
         });
@@ -163,6 +164,10 @@ export default class AiLimitsExtension extends Extension {
             this._opencode.refresh();
     }
 
+    _applyLanguage() {
+        setLocale(this._settings.get_string('language'), systemLocale(GLib.getenv));
+    }
+
     _render() {
         if (this._destroyed || !this._indicator)
             return;
@@ -183,8 +188,6 @@ export default class AiLimitsExtension extends Extension {
             const p = barPercent(this._opencode.state, mode, now);
             parts.push({label: 'Go', percent: p});
         }
-        if (this._settings.get_boolean('show-antigravity'))
-            parts.push({label: 'Antigravity', percent: null});
 
         let child;
         while ((child = this._panelBox.get_first_child()))

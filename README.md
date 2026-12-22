@@ -1,10 +1,10 @@
 # AI Limitleri
 
-GNOME Shell üst çubuğunda Claude, OpenCode Go ve Antigravity kullanım limitlerini gösteren küçük bir eklenti. Üst çubukta her etkin kaynağın en dolu penceresinin yüzdesi yazar (ör. `Claude %16  Go %30`); menüde pencereler, ilerleme çubukları, sıfırlanma zamanları ve son görülme zamanı bulunur.
+GNOME Shell üst çubuğunda Claude, OpenCode Go ve Antigravity kullanım limitlerini gösteren küçük bir eklenti. Üst çubukta her etkin kaynağın en dolu penceresinin yüzdesi yazar, dil Ayarlar'dan seçilir (ör. `Claude %16  Go %30`); menüde pencereler, ilerleme çubukları, sıfırlanma zamanları ve son görülme zamanı bulunur.
 
 ## Sayılar nereden geliyor?
 
-- **Claude (5 saat ve Hafta):** Ağ ve kimlik bilgisi kullanılmaz. Değerler yalnızca T3 Code'un yerel günlüklerinden (`~/.t3/userdata/logs/provider/*.log` ve döndürülmüş dosyaları) okunur. `~/.claude/.credentials.json` okunmaz. Veriler yalnızca Claude T3 Code'da kullanıldığında güncellenir; menüde son görülme zamanı gösterilir. Günlük dosyalarının yalnızca son 512 KB'ı (gerekirse 4 MB'a kadar) 5 en yeni dosya için okunur.
+- **Claude (5 saat ve Hafta):** Ağ ve kimlik bilgisi kullanılmaz. Değerler yalnızca T3 Code'un yerel günlüklerinden (`~/.t3/userdata/logs/provider/*.log` ve döndürülmüş dosyaları) okunur. `~/.claude/.credentials.json` okunmaz. Veriler yalnızca Claude T3 Code'da kullanıldığında güncellenir; menüde son görülme zamanı gösterilir. Günlük dosyalarının yalnızca son 512 KB'ı (gerekirse 4 MB'a kadar) en yeni 12 dosya için okunur.
 - **OpenCode Go (5 saat, Hafta, Ay):** Resmi `https://opencode.ai/inference/go/v1/usage` uç noktası kullanılır. API anahtarı Ayarlar penceresinde girilir ve yalnızca GNOME anahtar halkasında (libsecret) saklanır. İstekler 5 dakikada bir ve menü açıldığında (dakikada en fazla bir kez) yapılır.
 - **Antigravity:** Google başka programların bu kotayı okumasına izin vermiyor; yalnızca bilgi satırı gösterilir.
 

@@ -31,13 +31,13 @@ function claudeLine(windows, writtenAt, extra = {}) {
 }
 
 // format.js
-setLocale('tr_TR.UTF-8');
+setLocale('system', 'tr_TR.UTF-8');
 eq(t('Merhaba', 'Hello'), 'Merhaba', 'tr t');
 eq(formatPercent(16), '%16', 'tr percent');
 eq(formatPercent(16.6), '%17', 'tr percent rounds');
 eq(formatPercent(null), '–', 'unknown percent');
 eq(sourceBarText('Claude', 16), 'Claude %16', 'tr bar text');
-setLocale('en_US.UTF-8');
+setLocale('system', 'en_US.UTF-8');
 eq(t('Merhaba', 'Hello'), 'Hello', 'en t');
 eq(formatPercent(16), '16%', 'en percent');
 eq(sourceBarText('Go', 30), 'Go 30%', 'en bar text');
@@ -75,7 +75,7 @@ eq(barPercent({status: 'error', windows: {
     week: {percent: 70, resetsAt: 1800000100},
 }}, 'fullest', now), null, 'bar error unknown');
 
-setLocale('tr_TR.UTF-8');
+setLocale('system', 'tr_TR.UTF-8');
 eq(windowName('five_hour'), '5 saat', 'window name 5h tr');
 eq(windowName('week'), 'Hafta', 'window name week tr');
 eq(windowName('month'), 'Ay', 'window name month tr');
@@ -89,7 +89,7 @@ const localLater = new Date(2027, 5, 7, 9, 30, 0);
 eq(formatReset(Math.floor(localLater.getTime() / 1000), now), 'Pzt 09:30', 'reset tr weekday');
 eq(formatReset(Math.floor((now - 1000) / 1000), now), 'şimdi', 'reset passed');
 
-setLocale('en_US.UTF-8');
+setLocale('system', 'en_US.UTF-8');
 eq(windowName('five_hour'), '5 hours', 'window name 5h en');
 eq(windowName('week'), 'Week', 'window name week en');
 eq(windowName('month'), 'Month', 'window name month en');
@@ -97,19 +97,19 @@ resetAt = Math.floor((now + (2 * 3600 + 14 * 60) * 1000) / 1000);
 eq(formatReset(resetAt, now), 'in 2 h 14 min', 'reset en');
 eq(formatReset(Math.floor(localLater.getTime() / 1000), now), 'Mon 09:30', 'reset en weekday');
 
-setLocale('tr_TR.UTF-8');
+setLocale('system', 'tr_TR.UTF-8');
 eq(formatAgo(now - 12 * 60 * 1000, now), '12 dk önce', 'ago tr 12 min');
 eq(formatAgo(now - 5 * 1000, now), 'az önce', 'ago tr just now');
 eq(formatAgo(now - 2 * 3600 * 1000, now), '2 sa önce', 'ago tr hours');
-setLocale('en_US.UTF-8');
+setLocale('system', 'en_US.UTF-8');
 eq(formatAgo(now - 12 * 60 * 1000, now), '12 min ago', 'ago en 12 min');
 
-setLocale('tr_TR.UTF-8');
+setLocale('system', 'tr_TR.UTF-8');
 eq(errorText('nokey'), 'Anahtar gir', 'error nokey tr');
 eq(errorText('auth'), 'API anahtarı geçersiz', 'error auth tr');
 eq(errorText('sub', 'No Go'), 'Go aboneliği yok: No Go', 'error sub tr');
 eq(errorText('offline'), 'Bağlantı yok', 'error offline tr');
-setLocale('en_US.UTF-8');
+setLocale('system', 'en_US.UTF-8');
 eq(errorText('nokey'), 'Enter key', 'error nokey en');
 eq(errorText('badjson'), 'Couldn\'t read server response', 'error badjson en');
 
@@ -174,7 +174,7 @@ eq(mergedCache.windows.five_hour.percent, 10, 'merge cache keeps newer five_hour
 eq(mergedCache.windows.week.percent, 30, 'merge cache adds new window');
 
 // expired window counts as 0% used
-setLocale('tr_TR.UTF-8');
+setLocale('system', 'tr_TR.UTF-8');
 eq(barPercent({status: 'ok', windows: {
     five_hour: {percent: 16, resetsAt: 1797967800},
 }}, 'five_hour', 1797967801000), 0, 'expired claude window is 0');

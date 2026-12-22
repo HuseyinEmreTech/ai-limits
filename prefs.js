@@ -6,14 +6,15 @@ import Gtk from 'gi://Gtk';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {lookupKey, storeKey} from './lib/secret.js';
-import {setLocale, t} from './lib/format.js';
+import {setLocale, systemLocale, t} from './lib/format.js';
 
+const LANGUAGES = ['system', 'tr', 'en'];
 const BAR_MODES = ['fullest', 'five_hour', 'week'];
 
 export default class AiLimitsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
-        setLocale(GLib.getenv('LANG') || GLib.getenv('LC_ALL') || '');
         const settings = this.getSettings();
+        setLocale(settings.get_string('language'), systemLocale(GLib.getenv));
         window._settings = settings;
 
         const page = new Adw.PreferencesPage({
@@ -64,6 +65,16 @@ export default class AiLimitsPreferences extends ExtensionPreferences {
         });
         barGroup.add(combo);
         page.add(barGroup);
+
+        const languageRow = new Adw.ComboRow({
+            title: t('Dil', 'Language'),
+            model: Gtk.StringList.new([t('Sistem dili', 'System language'), 'Türkçe', 'English']),
+            selected: Math.max(0, LANGUAGES.indexOf(settings.get_string('language'))),
+        });
+        languageRow.connect('notify::selected', () => {
+            settings.set_string('language', LANGUAGES[languageRow.selected]);
+        });
+        barGroup.add(languageRow);
 
         const keyGroup = new Adw.PreferencesGroup({
             title: 'OpenCode Go',
