@@ -64,3 +64,5 @@ Kurulum için yukarıdaki komutları çalıştırın, oturumu kapatıp açın ve
 ## License
 
 [GPL-2.0-or-later](LICENSE). Not affiliated with Anthropic, OpenAI, OpenCode or Google.
+
+The Claude, OpenCode and Antigravity logos are trademarks of their owners and only show which service a number belongs to. SVG files: [Simple Icons](https://simpleicons.org) (CC0) and [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT).
