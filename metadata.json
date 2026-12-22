@@ -1,0 +1,7 @@
+{
+  "uuid": "ai-limits@huseyinemretech.github.io",
+  "name": "AI Limitleri",
+  "description": "Üst çubukta Claude, OpenCode Go ve Antigravity kullanım limitlerini gösterir. Claude verileri T3 Code günlüklerinden, OpenCode Go verileri resmi API'den okunur.",
+  "shell-version": ["50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.ai-limits"
+}

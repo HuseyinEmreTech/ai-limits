@@ -1,0 +1,64 @@
+.ai-limits-panel-box {
+    spacing: 10px;
+}
+
+.ai-limits-warn {
+    color: #ff7800;
+}
+
+.ai-limits-crit {
+    color: #e01b24;
+}
+
+.ai-limits-heading {
+    font-weight: bold;
+}
+
+.ai-limits-subtext {
+    font-size: 0.9em;
+    opacity: 0.75;
+}
+
+.ai-limits-row {
+    spacing: 8px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.ai-limits-window-name {
+    width: 64px;
+}
+
+.ai-limits-bar {
+    width: 90px;
+    height: 4px;
+    min-height: 4px;
+    max-height: 4px;
+    border-radius: 2px;
+    background-color: rgba(128, 128, 128, 0.35);
+}
+
+.ai-limits-fill {
+    height: 4px;
+    min-height: 4px;
+    max-height: 4px;
+    border-radius: 2px;
+    background-color: #3584e4;
+}
+
+.ai-limits-fill-warn {
+    background-color: #ff7800;
+}
+
+.ai-limits-fill-crit {
+    background-color: #e01b24;
+}
+
+.ai-limits-percent {
+    width: 44px;
+    text-align: right;
+}
+
+.ai-limits-reset {
+    opacity: 0.75;
+}
