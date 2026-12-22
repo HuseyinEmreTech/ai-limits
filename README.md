@@ -2,7 +2,7 @@
 
 See how much of your AI coding plan is used up, right in the GNOME top bar: **Claude, Codex, OpenCode Go and Antigravity**, without an API key.
 
-<img src="docs/panel-menu.png" width="380" alt="Top bar with a percentage for each source, and the open menu with a bar and a reset time for every limit">
+<img src="docs/panel-menu.png" width="380" alt="Top bar with a percentage for each source, and the open menu with a bar and a reset time for every limit, in Turkish">
 
 ## Features
 
