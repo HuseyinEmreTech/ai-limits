@@ -1,9 +1,19 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import System from 'system';
+
 import {
     setLocale, t, effectivePercent, fullestPercent, barPercent, formatPercent,
-    sourceBarText, severity, windowName, formatReset, formatAgo, errorText,
+    sourceBarText, severity, windowName, formatReset, formatAgo, lastSeen, statusText,
 } from '../lib/format.js';
-import {parseClaudeLine, parseClaudeLog, mergeClaude} from '../lib/claude.js';
-import {parseOpenCodeResponse} from '../lib/opencode.js';
+import {CLAUDE_MARKER, parseClaudeLine} from '../lib/claude.js';
+import {CODEX_MARKER, parseCodexLine} from '../lib/codex.js';
+import {LogSource, mergeWindows, parseLog} from '../lib/logs.js';
+import {parseOpenCodeOutput} from '../lib/opencode.js';
+import {parseAntigravityOutput} from '../lib/antigravity.js';
+
+const CLAUDE = {marker: CLAUDE_MARKER, parseLine: parseClaudeLine};
+const CODEX = {marker: CODEX_MARKER, parseLine: parseCodexLine};
 
 let passed = 0;
 let failed = 0;
@@ -74,6 +84,21 @@ eq(barPercent({status: 'ok', windows: {
 eq(barPercent({status: 'error', windows: {
     week: {percent: 70, resetsAt: 1800000100},
 }}, 'fullest', now), null, 'bar error unknown');
+eq(barPercent({status: 'ok', windows: {
+    gemini_five_hour: {percent: 24, resetsAt: 1800000100},
+    gemini_week: {percent: 6, resetsAt: 1800000100},
+    other_week: {percent: 100, resetsAt: 1800000100},
+}}, 'fullest', now, 'gemini'), 24, 'bar antigravity gemini fullest');
+eq(barPercent({status: 'ok', windows: {
+    gemini_five_hour: {percent: 24, resetsAt: 1800000100},
+    gemini_week: {percent: 6, resetsAt: 1800000100},
+    other_week: {percent: 100, resetsAt: 1800000100},
+}}, 'week', now, 'gemini'), 6, 'bar antigravity gemini week');
+eq(barPercent({status: 'ok', windows: {
+    gemini_five_hour: {percent: 24, resetsAt: 1800000100},
+    gemini_week: {percent: 6, resetsAt: 1800000100},
+    other_week: {percent: 100, resetsAt: 1800000100},
+}}, 'five_hour', now, 'gemini'), 24, 'bar antigravity gemini five_hour');
 
 setLocale('system', 'tr_TR.UTF-8');
 eq(windowName('five_hour'), '5 saat', 'window name 5h tr');
@@ -104,14 +129,18 @@ eq(formatAgo(now - 2 * 3600 * 1000, now), '2 sa önce', 'ago tr hours');
 setLocale('system', 'en_US.UTF-8');
 eq(formatAgo(now - 12 * 60 * 1000, now), '12 min ago', 'ago en 12 min');
 
+eq(statusText('go', {status: 'error', error: 'login'}), 'Not signed in to OpenCode', 'status login en');
+eq(statusText('go', {status: 'error', error: 'missing'}), 'OpenCode is not installed', 'status opencode missing en');
+eq(statusText('antigravity', {status: 'error', error: 'missing'}), 'The Antigravity CLI (agy) is not installed', 'status agy missing en');
+eq(statusText('antigravity', {status: 'error', error: 'failed'}), 'Could not read from Antigravity', 'status agy failed en');
+eq(statusText('claude', {status: 'empty'}), 'No data in the T3 Code logs', 'status claude empty');
+eq(statusText('codex', {status: 'empty'}), 'No data in the Codex sessions', 'status codex empty');
 setLocale('system', 'tr_TR.UTF-8');
-eq(errorText('nokey'), 'Anahtar gir', 'error nokey tr');
-eq(errorText('auth'), 'API anahtarı geçersiz', 'error auth tr');
-eq(errorText('sub', 'No Go'), 'Go aboneliği yok: No Go', 'error sub tr');
-eq(errorText('offline'), 'Bağlantı yok', 'error offline tr');
-setLocale('system', 'en_US.UTF-8');
-eq(errorText('nokey'), 'Enter key', 'error nokey en');
-eq(errorText('badjson'), 'Couldn\'t read server response', 'error badjson en');
+eq(statusText('go', {status: 'error', error: 'sub'}), 'Go aboneliği yok', 'status sub tr');
+eq(statusText('go', {status: 'error', error: 'login'}), "OpenCode'da oturum açılmamış", 'status login tr');
+eq(statusText('antigravity', {status: 'error', error: 'missing'}), 'Antigravity CLI (agy) kurulu değil', 'status agy missing tr');
+eq(statusText('antigravity', {status: 'error', error: 'failed'}), "Antigravity'den okunamadı", 'status agy failed tr');
+eq(lastSeen({five_hour: {seenAt: 5}, week: {seenAt: 9}}), 9, 'last seen');
 
 // claude.js parsing
 const line1 = claudeLine({
@@ -119,11 +148,11 @@ const line1 = claudeLine({
     seven_day: {utilization: 0.05, resetsAt: 1798160400, status: 'allowed'},
 }, '2026-12-22T14:30:03.088Z');
 const parsed1 = parseClaudeLine(line1);
-eq(parsed1.windows.five_hour.percent, 16, 'claude five_hour percent');
-eq(parsed1.windows.five_hour.resetsAt, 1797967800, 'claude five_hour resetsAt');
-eq(parsed1.windows.week.percent, 5, 'claude week percent');
-eq(parsed1.windows.week.resetsAt, 1798160400, 'claude week resetsAt');
-eq(parsed1.seenAt, Date.parse('2026-12-22T14:30:03.088Z'), 'claude seenAt');
+eq(parsed1.five_hour.percent, 16, 'claude five_hour percent');
+eq(parsed1.five_hour.resetsAt, 1797967800, 'claude five_hour resetsAt');
+eq(parsed1.week.percent, 5, 'claude week percent');
+eq(parsed1.week.resetsAt, 1798160400, 'claude week resetsAt');
+eq(parsed1.week.seenAt, Date.parse('2026-12-22T14:30:03.088Z'), 'claude seenAt');
 
 // escaped fake text inside another message must be ignored
 const fakePayload = {
@@ -135,23 +164,23 @@ const fakeLine = `[2026-12-22T14:31:00.000Z] NTIVE: ${JSON.stringify({
     event: {payload: fakePayload},
 })}`;
 eq(parseClaudeLine(fakeLine), null, 'escaped fake line ignored');
-eq(parseClaudeLog(fakeLine + '\n' + line1, {truncated: false}).windows.five_hour.percent, 16,
+eq(parseLog(fakeLine + '\n' + line1, CLAUDE).five_hour.percent, 16,
     'escaped fake skipped in log');
 
 // partial first line
 const partial = line1.slice(line1.indexOf('"written_at"'));
-const parsedPartial = parseClaudeLog(partial + '\n' + line1, {truncated: true});
-eq(parsedPartial.windows.five_hour.percent, 16, 'partial first line ignored');
-const truncatedValid = parseClaudeLog(
+const parsedPartial = parseLog(partial + '\n' + line1, {...CLAUDE, truncated: true});
+eq(parsedPartial.five_hour.percent, 16, 'partial first line ignored');
+const truncatedValid = parseLog(
     claudeLine({five_hour: {utilization: 0.9, resetsAt: 1}}, '2026-12-22T14:30:03.088Z') + '\n' + line1,
-    {truncated: true});
-eq(truncatedValid.windows.five_hour.percent, 16, 'dropped first line when truncated');
+    {...CLAUDE, truncated: true});
+eq(truncatedValid.five_hour.percent, 16, 'dropped first line when truncated');
 
 // only one window in event
 const onlyFive = parseClaudeLine(claudeLine(
     {five_hour: {utilization: 0.4, resetsAt: 2000000000}}, '2026-12-22T15:00:00.000Z'));
-eq(Object.keys(onlyFive.windows), ['five_hour'], 'only one window returned');
-eq(onlyFive.windows.five_hour.percent, 40, 'only one window value');
+eq(Object.keys(onlyFive), ['five_hour'], 'only one window returned');
+eq(onlyFive.five_hour.percent, 40, 'only one window value');
 
 // newest value per window across events, older does not overwrite
 const logText = [
@@ -160,18 +189,15 @@ const logText = [
     claudeLine({five_hour: {utilization: 0.7, resetsAt: 2000000000}}, '2026-12-22T14:20:00.000Z'),
     claudeLine({five_hour: {utilization: 0.1, resetsAt: 2000000000}}, '2026-12-22T13:00:00.000Z'),
 ].join('\n');
-const mergedLog = parseClaudeLog(logText);
-eq(mergedLog.windows.five_hour.percent, 70, 'newest five_hour wins');
-eq(mergedLog.windows.week.percent, 50, 'newest week wins');
+const mergedLog = parseLog(logText, CLAUDE);
+eq(mergedLog.five_hour.percent, 70, 'newest five_hour wins');
+eq(mergedLog.week.percent, 50, 'newest week wins');
 
-const mergedCache = mergeClaude(
-    {windows: {five_hour: {percent: 10, resetsAt: 1, seenAt: 100}}},
-    {windows: {
-        five_hour: {percent: 90, resetsAt: 1, seenAt: 50},
-        week: {percent: 30, resetsAt: 1, seenAt: 120},
-    }});
-eq(mergedCache.windows.five_hour.percent, 10, 'merge cache keeps newer five_hour');
-eq(mergedCache.windows.week.percent, 30, 'merge cache adds new window');
+const merged = mergeWindows(
+    {five_hour: {percent: 10, seenAt: 100}},
+    {five_hour: {percent: 90, seenAt: 50}, week: {percent: 30, seenAt: 120}});
+eq(merged.five_hour.percent, 10, 'merge keeps the newer five_hour');
+eq(merged.week.percent, 30, 'merge adds a new window');
 
 // expired window counts as 0% used
 setLocale('system', 'tr_TR.UTF-8');
@@ -180,42 +206,124 @@ eq(barPercent({status: 'ok', windows: {
 }}, 'five_hour', 1797967801000), 0, 'expired claude window is 0');
 eq(formatReset(1797967800, 1797967801000), 'şimdi', 'expired reset text');
 
-// opencode.js parsing
-const goodReply = JSON.stringify({
-    usage: {
-        rolling: {status: 'ok', percent: 30, resetsAt: '2026-11-21T15:00:00.000Z'},
-        weekly: {status: 'ok', percent: 55, resetsAt: '2026-11-25T15:00:00.000Z'},
-        monthly: {status: 'ok', percent: 12, resetsAt: '2026-12-01T15:00:00.000Z'},
-    },
-});
-const good = parseOpenCodeResponse(200, goodReply);
-eq(good.ok, true, 'opencode good ok');
-eq(good.windows.five_hour.percent, 30, 'opencode rolling percent');
-eq(good.windows.five_hour.resetsAt, Math.floor(Date.parse('2026-11-21T15:00:00.000Z') / 1000),
-    'opencode rolling reset');
-eq(good.windows.week.percent, 55, 'opencode weekly percent');
-eq(good.windows.month.percent, 12, 'opencode monthly percent');
-
-eq(parseOpenCodeResponse(401, '{"error":{"message":"Invalid API key"}}'),
-    {ok: false, error: 'auth', detail: null, windows: {}}, 'opencode 401');
-const forbidden = parseOpenCodeResponse(403, '{"error":{"message":"Go subscription required"}}');
-eq(forbidden.ok, false, 'opencode 403 not ok');
-eq(forbidden.error, 'sub', 'opencode 403 sub');
-eq(forbidden.detail, 'Go subscription required', 'opencode 403 message');
-eq(parseOpenCodeResponse(200, 'not json').error, 'badjson', 'opencode bad json');
-eq(parseOpenCodeResponse(200, '{"usage":{}}').error, 'badjson', 'opencode missing windows');
-eq(parseOpenCodeResponse(200,
-    JSON.stringify({usage: {rolling: {percent: 'x', resetsAt: 'bad'}}})).error,
-'badjson', 'opencode invalid window');
-eq(parseOpenCodeResponse(500, 'oops').error, 'http', 'opencode http error');
-
-// partial reply with only rolling
-const partialReply = parseOpenCodeResponse(200, JSON.stringify({
-    usage: {rolling: {status: 'ok', percent: 1, resetsAt: '2026-11-21T15:00:00.000Z'}},
+// codex.js parsing
+function codexLine(rateLimits, timestamp = '2026-12-22T14:00:00.000Z') {
+    return JSON.stringify({
+        timestamp, type: 'event_msg',
+        payload: {type: 'token_count', info: null, rate_limits: rateLimits},
+    });
+}
+const codex = parseCodexLine(codexLine({
+    limit_id: 'codex',
+    primary: {used_percent: 42.5, window_minutes: 300, resets_at: 1797967800},
+    secondary: {used_percent: 7, window_minutes: 10080, resets_at: 1798160400},
 }));
-eq(partialReply.ok, true, 'opencode partial ok');
-eq(Object.keys(partialReply.windows), ['five_hour'], 'opencode partial windows');
+eq(codex, {
+    five_hour: {percent: 42.5, resetsAt: 1797967800, seenAt: Date.parse('2026-12-22T14:00:00.000Z')},
+    week: {percent: 7, resetsAt: 1798160400, seenAt: Date.parse('2026-12-22T14:00:00.000Z')},
+}, 'codex both windows');
+eq(Object.keys(parseCodexLine(codexLine({
+    primary: {used_percent: 1, window_minutes: 10080, resets_at: 1}, secondary: null,
+}))), ['week'], 'codex window named by its length');
+eq(Object.keys(parseCodexLine(codexLine({
+    primary: {used_percent: 1}, secondary: {used_percent: 2},
+}))), ['five_hour', 'week'], 'codex windows without a length');
+eq(parseCodexLine(codexLine({limit_id: 'codex_other', primary: {used_percent: 99}})), null,
+    'codex quota of a single model ignored');
+eq(parseCodexLine(codexLine(null)), null, 'codex without limits');
+eq(parseLog(`${codexLine({primary: {used_percent: 3}})}\n{"rate_limits": {"prim`, CODEX)
+    .five_hour.percent, 3, 'half-written last line ignored');
+
+// opencode.js parsing
+const go = parseOpenCodeOutput(JSON.stringify({
+    location: {directory: '/tmp'},
+    data: {
+        go: {
+            rolling: {percent: 72, limited: false, resetsAt: 1797967986000},
+            weekly: {percent: 36, limited: false, resetsAt: 1798416000000},
+            monthly: {percent: 84, limited: false, resetsAt: 1798141817000},
+        },
+        budgets: [],
+    },
+}), 5);
+eq(go.status, 'ok', 'opencode ok');
+eq(go.windows.five_hour, {percent: 72, resetsAt: 1797967986, seenAt: 5}, 'opencode rolling');
+eq(go.windows.week.percent, 36, 'opencode weekly');
+eq(go.windows.month.percent, 84, 'opencode monthly');
+eq(parseOpenCodeOutput('{"data":{"budgets":[]}}', 5).error, 'sub', 'opencode without Go');
+eq(parseOpenCodeOutput('{"location":{"directory":"/tmp"},"data":null}', 5).error, 'login', 'opencode not logged in');
+eq(parseOpenCodeOutput('{"_tag":"ServiceUnavailableError","message":"x"}\nHTTP 503 Service Unavailable', 5).error, 'failed', 'opencode offline');
+eq(parseOpenCodeOutput('{"_tag":"ServiceUnavailableError","message":"x"}', 5).error, 'failed', 'opencode offline without status line');
+eq(parseOpenCodeOutput('{"data":{"go":{}}}', 5).error, 'failed', 'opencode without windows');
+eq(parseOpenCodeOutput('{"message":"x"}', 5).error, 'failed', 'opencode error reply');
+eq(parseOpenCodeOutput('', 5).error, 'failed', 'opencode no output');
+
+// antigravity.js parsing
+const agyReply = {
+    status: 'SUCCESS',
+    command: {name: 'usage', data: {groups: [
+        {name: 'Gemini Models', buckets: [
+            {id: 'gemini-weekly', window: 'weekly', remaining_fraction: 0.94,
+                reset_time: '2026-12-29T15:49:52Z'},
+            {id: 'gemini-5h', window: '5h', remaining_fraction: 0.76,
+                reset_time: '2026-12-22T20:49:52Z'},
+        ]},
+        {name: 'Claude and GPT models', buckets: [
+            {id: '3p-weekly', window: 'weekly', remaining_fraction: 0,
+                reset_time: '2026-12-24T18:18:28Z'},
+            {id: '3p-5h', window: '5h', disabled: true, remaining_fraction: 1},
+        ]},
+    ]}},
+};
+const agy = parseAntigravityOutput(JSON.stringify(agyReply), 5);
+eq(agy.status, 'ok', 'antigravity ok');
+eq(agy.windows.gemini_five_hour, {
+    percent: 24, resetsAt: Math.floor(Date.parse('2026-12-22T20:49:52Z') / 1000), seenAt: 5,
+}, 'antigravity gemini five_hour');
+eq(agy.windows.gemini_week.percent, 6, 'antigravity gemini week percent');
+eq(agy.windows.other_week.percent, 100, 'antigravity other week percent');
+eq(agy.windows.other_five_hour, undefined, 'antigravity disabled bucket skipped');
+eq(parseAntigravityOutput('', 5).error, 'failed', 'antigravity empty output');
+eq(parseAntigravityOutput('error: not logged in', 5).error, 'failed', 'antigravity failure message');
+// Group membership comes from the bucket id, not from the display name.
+const renamed = JSON.parse(JSON.stringify(agyReply));
+renamed.command.data.groups[0].name = 'Group A';
+renamed.command.data.groups[1].name = 'Gemini Models';
+const renamedParsed = parseAntigravityOutput(JSON.stringify(renamed), 5);
+eq(renamedParsed.windows.gemini_week.percent, 6, 'antigravity group by id prefix');
+eq(renamedParsed.windows.other_week.percent, 100, 'antigravity other group by id prefix');
+eq(parseAntigravityOutput(JSON.stringify({status: 'SUCCESS', command: {data: {groups: []}}}), 5).error,
+    'failed', 'antigravity no buckets');
+
+// logs.js on real files, laid out like the Codex session directory
+async function scan(params) {
+    let source;
+    await new Promise(resolve => {
+        source = new LogSource({...params, onUpdate: resolve});
+        source.refresh();
+    });
+    source.destroy();
+    return source.state;
+}
+const root = GLib.dir_make_tmp('ai-limits-XXXXXX');
+const codexParams = {dir: root, depth: 3, fileRe: /^rollout-.*\.jsonl$/, ...CODEX};
+eq((await scan({...codexParams, dir: `${root}/missing`})).status, 'empty', 'missing directory');
+eq((await scan(codexParams)).status, 'empty', 'empty directory');
+for (const [day, percent] of [['2026/12/21', 10], ['2026/12/22', 20]]) {
+    GLib.mkdir_with_parents(`${root}/${day}`, 0o700);
+    // The padding puts the value outside the first tail, so that a longer one is read.
+    GLib.file_set_contents(`${root}/${day}/rollout-a.jsonl`, [
+        codexLine({primary: {used_percent: percent}}, `${day.replaceAll('/', '-')}T10:00:00.000Z`),
+        'x'.repeat(600 * 1024), '',
+    ].join('\n'));
+}
+const scanned = await scan(codexParams);
+eq(scanned.status, 'ok', 'scan ok');
+eq(scanned.windows.five_hour.percent, 20, 'scan takes the newest value');
+for (const path of ['2026/12/21/rollout-a.jsonl', '2026/12/22/rollout-a.jsonl',
+    '2026/12/21', '2026/12/22', '2026/12', '2026', ''])
+    Gio.File.new_for_path(`${root}/${path}`).delete(null);
 
 print(`${passed} passed, ${failed} failed`);
 if (failed > 0)
-    imports.system.exit(1);
+    System.exit(1);

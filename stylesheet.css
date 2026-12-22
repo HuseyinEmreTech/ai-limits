@@ -2,6 +2,14 @@
     spacing: 10px;
 }
 
+.ai-limits-panel-source {
+    spacing: 4px;
+}
+
+.ai-limits-panel-icon {
+    icon-size: 16px;
+}
+
 .ai-limits-warn {
     color: #ff7800;
 }
@@ -12,6 +20,12 @@
 
 .ai-limits-heading {
     font-weight: bold;
+}
+
+.ai-limits-group {
+    font-size: 0.85em;
+    font-weight: bold;
+    opacity: 0.75;
 }
 
 .ai-limits-subtext {

@@ -5,6 +5,10 @@
       <default>true</default>
       <summary>Show Claude</summary>
     </key>
+    <key name="show-codex" type="b">
+      <default>true</default>
+      <summary>Show Codex</summary>
+    </key>
     <key name="show-go" type="b">
       <default>true</default>
       <summary>Show OpenCode Go</summary>

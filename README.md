@@ -1,28 +1,66 @@
-# AI Limitleri
+# AI Coding Limits
 
-GNOME Shell üst çubuğunda Claude, OpenCode Go ve Antigravity kullanım limitlerini gösteren küçük bir eklenti. Üst çubukta her etkin kaynağın en dolu penceresinin yüzdesi yazar, dil Ayarlar'dan seçilir (ör. `Claude %16  Go %30`); menüde pencereler, ilerleme çubukları, sıfırlanma zamanları ve son görülme zamanı bulunur.
+See how much of your AI coding plan is used up, right in the GNOME top bar: **Claude, Codex, OpenCode Go and Antigravity**, without an API key.
 
-## Sayılar nereden geliyor?
+<img src="docs/panel-menu.png" width="380" alt="Top bar with a percentage for each source, and the open menu with a bar and a reset time for every limit">
 
-- **Claude (5 saat ve Hafta):** Ağ ve kimlik bilgisi kullanılmaz. Değerler yalnızca T3 Code'un yerel günlüklerinden (`~/.t3/userdata/logs/provider/*.log` ve döndürülmüş dosyaları) okunur. `~/.claude/.credentials.json` okunmaz. Veriler yalnızca Claude T3 Code'da kullanıldığında güncellenir; menüde son görülme zamanı gösterilir. Günlük dosyalarının yalnızca son 512 KB'ı (gerekirse 4 MB'a kadar) en yeni 12 dosya için okunur.
-- **OpenCode Go (5 saat, Hafta, Ay):** Resmi `https://opencode.ai/inference/go/v1/usage` uç noktası kullanılır. API anahtarı Ayarlar penceresinde girilir ve yalnızca GNOME anahtar halkasında (libsecret) saklanır. İstekler 5 dakikada bir ve menü açıldığında (dakikada en fazla bir kez) yapılır.
-- **Antigravity:** Google başka programların bu kotayı okumasına izin vermiyor; yalnızca bilgi satırı gösterilir.
+## Features
 
-## Kurulum
+- One icon and percentage per source in the top bar, orange from 80% and red from 95%
+- 5-hour, weekly and monthly limits in the menu, each with its reset time
+- The top bar shows the fullest limit, or always the 5-hour or the weekly one
+- Each source can be turned off
+- English and Turkish
 
-1. Depoyu bir klasöre kopyalayın ve şemayı derleyin:
-   ```sh
-   glib-compile-schemas schemas/
-   ```
-2. Klasörü `~/.local/share/gnome-shell/extensions/ai-limits@huseyinemretech.github.io` altına kopyalayın.
-3. Oturumu kapatıp açın (Wayland'da kabuğu yeniden başlatmak gerekir) ve eklentiyi etkinleştirin:
-   ```sh
-   gnome-extensions enable ai-limits@huseyinemretech.github.io
-   ```
-4. OpenCode Go için **Ayarlar** penceresinden kişisel API anahtarınızı girin (anahtar `https://opencode.ai/console` adresinden oluşturulur).
+## Where the numbers come from
 
-Testler: `gjs -m tests/run.js`
+| Source | Read from | What you need |
+|---|---|---|
+| Claude | Local logs of [T3 Code](https://github.com/pingdotgg/t3code) | Claude used through T3 Code; the values change only while you use it there |
+| Codex | Session files in `~/.codex/sessions` (or `$CODEX_HOME/sessions`) | The Codex CLI |
+| OpenCode Go | `opencode api --standalone` | OpenCode 2, signed in |
+| Antigravity | `agy usage --json` ([documented](https://antigravity.google/docs/cli/commands/usage)) | The Antigravity CLI 1.5.22 or later, signed in |
 
-## Lisans
+For Antigravity the top bar shows the Gemini limit; the menu also lists the separate Claude / GPT limit.
 
-GPL-2.0-or-later. Bkz. [LICENSE](LICENSE).
+## Privacy
+
+The extension asks for no key or login, never reads your credentials, has no telemetry and makes no network requests of its own. The `opencode` and `agy` commands contact their own services to get the numbers, every 5 minutes and when you open the menu.
+
+## Install from source
+
+```sh
+git clone https://github.com/HuseyinEmreTech/ai-limits.git
+cd ai-limits
+gnome-extensions pack --force --extra-source=lib --extra-source=icons --extra-source=LICENSE
+gnome-extensions install --force ai-limits@huseyinemretech.github.io.shell-extension.zip
+```
+
+Log out and back in, then:
+
+```sh
+gnome-extensions enable ai-limits@huseyinemretech.github.io
+```
+
+Made for GNOME 50 and 51. It was tested on GNOME 51; GNOME 50 is untested, and Codex was tested with sample data only. [Reports are welcome](https://github.com/HuseyinEmreTech/ai-limits/issues).
+
+## Development
+
+```sh
+gjs -m tests/run.js
+```
+
+## Türkçe
+
+Claude, Codex, OpenCode Go ve Antigravity limitlerinin ne kadarını kullandığını GNOME üst çubuğunda gösterir. API anahtarı istemez, giriş bilgilerini okumaz.
+
+- **Claude:** T3 Code'un yerel günlüklerinden okunur, yalnızca Claude'u T3 Code içinde kullandıkça güncellenir.
+- **Codex:** `~/.codex/sessions` altındaki oturum kayıtlarından okunur.
+- **OpenCode Go:** Kurulu ve giriş yapılmış `opencode` komutuna sorulur. Aylık limit de görünür.
+- **Antigravity:** Kurulu ve giriş yapılmış `agy` komutuna sorulur.
+
+Kurulum için yukarıdaki komutları çalıştırın, oturumu kapatıp açın ve eklentiyi etkinleştirin. Dil, eklentinin ayarlarından seçilir.
+
+## License
+
+[GPL-2.0-or-later](LICENSE). Not affiliated with Anthropic, OpenAI, OpenCode or Google.

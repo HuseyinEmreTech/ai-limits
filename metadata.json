@@ -1,7 +1,8 @@
 {
   "uuid": "ai-limits@huseyinemretech.github.io",
-  "name": "AI Limitleri",
-  "description": "Üst çubukta Claude, OpenCode Go ve Antigravity kullanım limitlerini gösterir. Claude verileri T3 Code günlüklerinden, OpenCode Go verileri resmi API'den okunur.",
+  "name": "AI Coding Limits",
+  "description": "Shows how much of your AI coding plan is used up, right in the top bar: Claude, Codex, OpenCode Go and Antigravity, with the time each limit resets.\n\n* No API key, no login and no network requests of its own\n* Claude: read from the local logs of T3 Code, so it needs T3 Code\n* Codex: read from the local session files of the Codex CLI\n* OpenCode Go: asked from the installed opencode command\n* Antigravity: asked from the installed Antigravity CLI (agy)\n* English and Turkish\n\nNot affiliated with Anthropic, OpenAI, OpenCode or Google.",
+  "url": "https://github.com/HuseyinEmreTech/ai-limits",
   "shell-version": ["50", "51"],
   "settings-schema": "org.gnome.shell.extensions.ai-limits"
 }
