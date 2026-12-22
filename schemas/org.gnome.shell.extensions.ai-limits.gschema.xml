@@ -17,6 +17,11 @@
       <default>true</default>
       <summary>Show Antigravity</summary>
     </key>
+    <key name="refresh-interval" type="i">
+      <range min="30" max="3600"/>
+      <default>30</default>
+      <summary>Seconds between two runs of the opencode and agy commands</summary>
+    </key>
     <key name="bar-window" type="s">
       <choices>
         <choice value="fullest"/>

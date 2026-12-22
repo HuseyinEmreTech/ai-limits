@@ -32,9 +32,9 @@ const ANTIGRAVITY_GROUPS = [
 const WINDOWS = ['five_hour', 'week', 'month'];
 const BAR_WIDTH = 90;
 
-// How old the values may be before a command is run again, in seconds.
-const MAX_AGE = 300;
-const MAX_AGE_MENU = 60;
+// In seconds. The timer may fire a little early, which the slack makes up for.
+const TICK = 30;
+const TICK_SLACK = 5;
 
 function makeTextItem(text) {
     return new PopupMenu.PopupMenuItem(text, {
@@ -121,9 +121,9 @@ export default class AiLimitsExtension extends Extension {
         this._indicator = new PanelMenu.Button(0.0, 'AI Coding Limits');
         this._panelBox = new St.BoxLayout({style_class: 'ai-limits-panel-box'});
         this._indicator.add_child(this._panelBox);
-        this._indicator.menu.connect('open-state-changed', (_menu, open) => {
+        this._menuOpenId = this._indicator.menu.connect('open-state-changed', (_menu, open) => {
             if (open)
-                this._refresh(MAX_AGE_MENU);
+                this._refresh(TICK - TICK_SLACK);
         });
         this._render();
         Main.panel.addToStatusArea(this.uuid, this._indicator);
@@ -132,15 +132,15 @@ export default class AiLimitsExtension extends Extension {
             if (key === 'language')
                 this._applyLanguage();
             this._render();
-            this._refresh(MAX_AGE);
+            this._refresh(this._maxAge());
         }, this);
 
-        this._timerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 60, () => {
+        this._timerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, TICK, () => {
             this._render();
-            this._refresh(MAX_AGE);
+            this._refresh(this._maxAge());
             return GLib.SOURCE_CONTINUE;
         });
-        this._refresh(MAX_AGE);
+        this._refresh(0);
     }
 
     disable() {
@@ -151,13 +151,20 @@ export default class AiLimitsExtension extends Extension {
         for (const source of Object.values(this._sources))
             source.destroy();
         this._sources = null;
+        this._indicator.menu.disconnect(this._menuOpenId);
+        this._menuOpenId = null;
+        this._panelBox.destroy();
+        this._panelBox = null;
         this._indicator.destroy();
         this._indicator = null;
-        this._panelBox = null;
     }
 
     _applyLanguage() {
         setLocale(this._settings.get_string('language'), systemLocale(GLib.getenv));
+    }
+
+    _maxAge() {
+        return this._settings.get_int('refresh-interval') - TICK_SLACK;
     }
 
     _enabledSources() {

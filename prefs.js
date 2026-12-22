@@ -8,6 +8,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {setLocale, systemLocale, t} from './lib/format.js';
 
 const LANGUAGES = ['system', 'tr', 'en'];
+const INTERVALS = [30, 60, 300, 900, 1800];
 const BAR_MODES = ['fullest', 'five_hour', 'week'];
 
 export default class AiLimitsPreferences extends ExtensionPreferences {
@@ -44,6 +45,26 @@ export default class AiLimitsPreferences extends ExtensionPreferences {
             settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
             sources.add(row);
         }
+
+        const intervalRow = new Adw.ComboRow({
+            title: t('Güncelleme sıklığı', 'Update interval'),
+            subtitle: t('Seyrek güncelleme işlemciyi ve pili daha az kullanır',
+                'Updating less often uses less processor time and battery'),
+            model: Gtk.StringList.new([
+                t('30 saniye', '30 seconds'),
+                t('1 dakika', '1 minute'),
+                t('5 dakika', '5 minutes'),
+                t('15 dakika', '15 minutes'),
+                t('30 dakika', '30 minutes'),
+            ]),
+            selected: Math.max(0, INTERVALS.indexOf(settings.get_int('refresh-interval'))),
+        });
+        intervalRow.connect('notify::selected', () => {
+            settings.set_int('refresh-interval', INTERVALS[intervalRow.selected]);
+        });
+        const intervalGroup = new Adw.PreferencesGroup();
+        intervalGroup.add(intervalRow);
+        page.add(intervalGroup);
 
         const barGroup = new Adw.PreferencesGroup({
             title: t('Üst çubuk', 'Top bar'),

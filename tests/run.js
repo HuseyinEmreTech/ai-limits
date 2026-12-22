@@ -7,6 +7,7 @@ import {
     sourceBarText, severity, windowName, formatReset, formatAgo, lastSeen, statusText,
 } from '../lib/format.js';
 import {CLAUDE_MARKER, parseClaudeLine} from '../lib/claude.js';
+import {CommandSource} from '../lib/command.js';
 import {CODEX_MARKER, parseCodexLine} from '../lib/codex.js';
 import {LogSource, mergeWindows, parseLog} from '../lib/logs.js';
 import {parseOpenCodeOutput} from '../lib/opencode.js';
@@ -323,6 +324,30 @@ eq(scanned.windows.five_hour.percent, 20, 'scan takes the newest value');
 for (const path of ['2026/12/21/rollout-a.jsonl', '2026/12/22/rollout-a.jsonl',
     '2026/12/21', '2026/12/22', '2026/12', '2026', ''])
     Gio.File.new_for_path(`${root}/${path}`).delete(null);
+
+// command.js: no second run while one is running or while the values are new enough
+let answers = 0;
+await new Promise(resolve => {
+    const source = new CommandSource({
+        program: 'sh', dirs: [], args: ['-c', 'sleep 0.3; echo hi; echo noise >&2'],
+        parser: text => {
+            answers++;
+            return {status: 'ok', windows: {}, text};
+        },
+        onUpdate: () => {
+            eq(source.state.text, 'hi\n', 'command output without its warnings');
+            source.refresh(60);
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
+                source.destroy();
+                resolve();
+                return GLib.SOURCE_REMOVE;
+            });
+        },
+    });
+    source.refresh(0);
+    source.refresh(0);
+});
+eq(answers, 1, 'command runs once');
 
 print(`${passed} passed, ${failed} failed`);
 if (failed > 0)
